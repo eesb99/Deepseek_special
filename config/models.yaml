@@ -1,0 +1,27 @@
+# Model Provider Configurations
+# Add new models here to make them available via the registry
+
+models:
+  deepseek-speciale:
+    provider: deepseek_speciale
+    model_name: deepseek-chat
+    base_url: https://api.deepseek.com/v3.2_speciale_expires_on_20251215
+    max_tokens: 32000
+    temperature: 1.0
+    cost_per_1m_input: 0.55
+    cost_per_1m_output: 2.19
+    notes: "Advanced reasoning specialist, expires 2025-12-15"
+    supports_tools: false
+    supports_streaming: true
+
+  # Phase 2: Add standard DeepSeek model for comparison
+  # deepseek-standard:
+  #   provider: deepseek_standard
+  #   model_name: deepseek-chat
+  #   base_url: https://api.deepseek.com
+  #   max_tokens: 8000
+  #   temperature: 1.0
+  #   cost_per_1m_input: 0.14
+  #   cost_per_1m_output: 0.28
+  #   supports_tools: true
+  #   supports_streaming: true

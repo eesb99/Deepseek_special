@@ -1,0 +1,29 @@
+# System-wide Settings
+
+# Storage configuration
+storage:
+  backend: json  # Options: json, sqlite (Phase 2)
+  path: ./data/conversations
+
+# Logging configuration
+logging:
+  level: INFO  # Options: DEBUG, INFO, WARNING, ERROR
+  file: ./logs/deepseek.log
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# CLI defaults
+cli:
+  default_model: deepseek-speciale
+  show_token_usage: true
+  enable_markdown: true
+  system_message: "You are a helpful assistant specialized in complex reasoning tasks."
+
+# Phase 2: Comparison settings
+# comparison:
+#   default_models:
+#     - deepseek-speciale
+#     - deepseek-standard
+#   metrics:
+#     - response_time
+#     - token_usage
+#     - cost

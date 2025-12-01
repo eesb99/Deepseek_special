@@ -1,0 +1,11 @@
+# Core dependencies
+openai>=1.12.0          # DeepSeek uses OpenAI-compatible API
+python-dotenv>=1.0.0    # Environment variable management
+pyyaml>=6.0             # YAML configuration files
+
+# CLI and display
+rich>=13.7.0            # Beautiful CLI output and formatting
+click>=8.1.0            # CLI framework for commands
+
+# Data validation
+pydantic>=2.5.0         # Data validation and settings management
