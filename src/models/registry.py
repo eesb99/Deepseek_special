@@ -87,6 +87,7 @@ class ModelRegistry:
         # Extract provider-specific config
         provider_kwargs = {
             'model_name': config.get('model_name', 'deepseek-chat'),
+            'timeout': config.get('timeout', 300),  # Default 5 minutes
             'max_tokens': config.get('max_tokens'),
             'temperature': config.get('temperature'),
         }

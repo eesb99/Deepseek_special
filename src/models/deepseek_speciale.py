@@ -8,7 +8,7 @@ Note: This endpoint expires on Dec 15, 2025, 15:59 UTC.
 """
 
 from typing import Dict, List
-from openai import OpenAI
+from openai import OpenAI, APITimeoutError
 from .base import ModelProvider
 
 
@@ -30,20 +30,23 @@ class DeepSeekSpecialeProvider(ModelProvider):
     COST_PER_1M_INPUT = 0.55
     COST_PER_1M_OUTPUT = 2.19
 
-    def __init__(self, api_key: str, model_name: str = "deepseek-chat", **kwargs):
+    def __init__(self, api_key: str, model_name: str = "deepseek-chat", timeout: int = 300, **kwargs):
         """
         Initialize DeepSeek Speciale provider.
 
         Args:
             api_key: DeepSeek API key
             model_name: Model identifier (default: "deepseek-chat")
+            timeout: Request timeout in seconds (default: 300 = 5 minutes)
             **kwargs: Additional configuration (max_tokens, temperature, etc.)
         """
         self.client = OpenAI(
             api_key=api_key,
-            base_url="https://api.deepseek.com/v3.2_speciale_expires_on_20251215"
+            base_url="https://api.deepseek.com/v3.2_speciale_expires_on_20251215",
+            timeout=timeout
         )
         self._model_name = model_name
+        self._timeout = timeout
         self._config = kwargs
 
         # Usage tracking
@@ -61,6 +64,9 @@ class DeepSeekSpecialeProvider(ModelProvider):
 
         Returns:
             Dict with content, usage, and model information
+
+        Raises:
+            APITimeoutError: If request exceeds timeout
         """
         # Merge default config with call-specific kwargs
         api_kwargs = {**self._config, **kwargs}
@@ -70,35 +76,42 @@ class DeepSeekSpecialeProvider(ModelProvider):
         if 'extra_body' not in api_kwargs:
             api_kwargs['extra_body'] = {"thinking": {"type": "enabled"}}
 
-        # Make API call
-        response = self.client.chat.completions.create(
-            model=self._model_name,
-            messages=messages,
-            **api_kwargs
-        )
+        try:
+            # Make API call with timeout
+            response = self.client.chat.completions.create(
+                model=self._model_name,
+                messages=messages,
+                **api_kwargs
+            )
 
-        # Extract response data
-        content = response.choices[0].message.content
-        usage = {
-            "prompt_tokens": response.usage.prompt_tokens,
-            "completion_tokens": response.usage.completion_tokens,
-            "total_tokens": response.usage.total_tokens
-        }
+            # Extract response data
+            content = response.choices[0].message.content
+            usage = {
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
+                "total_tokens": response.usage.total_tokens
+            }
 
-        # Calculate cost
-        cost = self._calculate_cost(usage)
+            # Calculate cost
+            cost = self._calculate_cost(usage)
 
-        # Update cumulative statistics
-        self._total_tokens += usage["total_tokens"]
-        self._total_cost += cost
-        self._request_count += 1
+            # Update cumulative statistics
+            self._total_tokens += usage["total_tokens"]
+            self._total_cost += cost
+            self._request_count += 1
 
-        return {
-            "content": content,
-            "usage": usage,
-            "cost": cost,
-            "model": response.model
-        }
+            return {
+                "content": content,
+                "usage": usage,
+                "cost": cost,
+                "model": response.model
+            }
+
+        except APITimeoutError as e:
+            raise APITimeoutError(
+                f"Request timed out after {self._timeout} seconds. "
+                "Try asking a simpler question or increase timeout in config."
+            ) from e
 
     def _calculate_cost(self, usage: Dict) -> float:
         """Calculate cost in USD based on token usage."""

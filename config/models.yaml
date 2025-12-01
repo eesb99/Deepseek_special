@@ -6,6 +6,7 @@ models:
     provider: deepseek_speciale
     model_name: deepseek-chat
     base_url: https://api.deepseek.com/v3.2_speciale_expires_on_20251215
+    timeout: 300  # 5 minutes (increase for very complex reasoning)
     max_tokens: 32000
     temperature: 1.0
     cost_per_1m_input: 0.55

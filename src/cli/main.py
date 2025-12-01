@@ -11,7 +11,10 @@ from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
+from rich.spinner import Spinner
+from rich.live import Live
 from dotenv import load_dotenv
+from openai import APITimeoutError
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
@@ -83,19 +86,36 @@ def chat(model: str, load: str, system: str):
                         break
                     continue
 
-                # Send message and get response
-                response = manager.send_message(user_input)
+                # Send message and get response with progress indicator
+                try:
+                    with Live(
+                        Spinner("dots", text="[cyan]Thinking...[/cyan]"),
+                        console=console,
+                        transient=True
+                    ):
+                        response = manager.send_message(user_input)
 
-                # Display response
-                console.print("\n[bold green]Assistant:[/bold green]")
-                console.print(Markdown(response))
+                    # Display response
+                    console.print("\n[bold green]Assistant:[/bold green]")
+                    console.print(Markdown(response))
 
-                # Show token usage
-                stats = manager.get_statistics()
-                console.print(
-                    f"\n[dim]Tokens: {stats['total_tokens']} | "
-                    f"Cost: ${stats['total_cost']:.4f}[/dim]"
-                )
+                    # Show token usage
+                    stats = manager.get_statistics()
+                    console.print(
+                        f"\n[dim]Tokens: {stats['total_tokens']} | "
+                        f"Cost: ${stats['total_cost']:.4f}[/dim]"
+                    )
+
+                except APITimeoutError:
+                    console.print(
+                        "\n[bold red]⏱ Request Timeout[/bold red]\n"
+                        "The request took too long to complete.\n"
+                        "[yellow]Tips:[/yellow]\n"
+                        "• Try asking a simpler question\n"
+                        "• Break complex questions into smaller parts\n"
+                        "• Increase timeout in config/models.yaml\n"
+                    )
+                    manager.save()  # Save conversation before continuing
 
             except KeyboardInterrupt:
                 console.print("\n\n[yellow]Saving conversation...[/yellow]")
