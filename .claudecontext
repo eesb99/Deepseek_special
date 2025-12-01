@@ -1,0 +1,377 @@
+# DeepSeek V3.2-Speciale CLI Chatbot - Claude Context
+
+## Project Overview
+
+**Name:** DeepSeek V3.2-Speciale CLI Chatbot
+**Type:** Production CLI Application
+**Language:** Python 3.13
+**Architecture:** Modular Plugin System
+**Status:** Phase 1 Complete, Production-Ready
+
+## Purpose
+
+Production-quality CLI chatbot for DeepSeek V3.2-Speciale API with extensible architecture designed for future growth. Enables interactive conversations with advanced reasoning AI, with token tracking, conversation persistence, and cost calculation.
+
+## Key Features
+
+- Interactive multi-turn conversations with context
+- Conversation persistence (save/load/export)
+- Token usage tracking and cost calculation
+- Rich CLI formatting with markdown rendering
+- Configuration-driven design (YAML)
+- Plugin architecture for easy model/storage extension
+
+## Architecture
+
+### Design Patterns
+
+**Plugin Architecture:**
+- Abstract interfaces for models and storage
+- Concrete implementations swappable via configuration
+- New models/features added without touching existing code
+
+**Configuration-Driven:**
+- Model parameters in `config/models.yaml`
+- System settings in `config/settings.yaml`
+- API keys in `.env` (gitignored)
+
+**Clean Separation of Concerns:**
+```
+CLI Layer (user interaction)
+    ↓
+Conversation Manager (business logic)
+    ↓
+Model Provider (API integration)
+    ↓
+Storage Layer (persistence)
+```
+
+## Project Structure
+
+```
+~/Claude/projects/Deepseek_special/
+├── src/
+│   ├── models/              # Model abstraction layer
+│   │   ├── base.py         # Abstract ModelProvider interface
+│   │   ├── registry.py     # Factory for creating providers
+│   │   └── deepseek_speciale.py  # DeepSeek V3.2-Speciale implementation
+│   │
+│   ├── storage/             # Persistence layer
+│   │   ├── base.py         # Abstract ConversationStorage interface
+│   │   └── json_storage.py # JSON file storage implementation
+│   │
+│   ├── conversation/        # Conversation management
+│   │   └── manager.py      # Multi-turn conversation orchestrator
+│   │
+│   ├── cli/                 # CLI interface
+│   │   └── main.py         # Entry point with Click commands
+│   │
+│   └── utils/               # Shared utilities
+│
+├── config/                  # Configuration files
+│   ├── models.yaml         # Model provider definitions
+│   └── settings.yaml       # System-wide settings
+│
+├── context/                 # Project context (per template)
+│   ├── claude.md           # Session state and quick notes
+│   ├── project.md          # Decisions, findings, lessons
+│   └── progress.md         # Timeline and milestones
+│
+├── data/                    # Conversation storage (gitignored)
+│   └── conversations/      # JSON files per conversation
+│
+├── logs/                    # Application logs (gitignored)
+│   └── deepseek.log
+│
+├── scripts/                 # Utility scripts
+│   └── setup_api_key.py    # Interactive API key setup
+│
+├── .env                     # API keys (gitignored)
+├── .env.example            # Template for API keys
+├── .gitignore              # Git ignore patterns
+├── requirements.txt        # Python dependencies
+└── README.md               # Comprehensive documentation
+```
+
+## Core Components
+
+### 1. Model Layer (`src/models/`)
+
+**Purpose:** Abstract API integration, enable swappable providers
+
+**Key Files:**
+- `base.py` - Defines ModelProvider interface (chat, get_usage_stats, model_name, etc.)
+- `deepseek_speciale.py` - DeepSeek V3.2-Speciale implementation with thinking mode
+- `registry.py` - Factory pattern for creating providers from YAML config
+
+**Key Concept:** All models implement same interface, enabling easy comparison and switching.
+
+### 2. Storage Layer (`src/storage/`)
+
+**Purpose:** Persist conversations, abstract storage backend
+
+**Key Files:**
+- `base.py` - Defines ConversationStorage interface (save, load, list, delete, exists)
+- `json_storage.py` - Human-readable JSON file storage
+
+**Key Concept:** Storage backend swappable (JSON → SQLite) without code changes.
+
+### 3. Conversation Layer (`src/conversation/`)
+
+**Purpose:** Orchestrate multi-turn conversations, manage context and state
+
+**Key File:**
+- `manager.py` - ConversationManager class handling:
+  - Message history maintenance
+  - Token usage tracking
+  - Cost calculation
+  - Auto-save after each turn
+  - Export functionality
+
+**Key Concept:** Separates business logic from UI and persistence.
+
+### 4. CLI Layer (`src/cli/`)
+
+**Purpose:** User interface, command routing, display formatting
+
+**Key File:**
+- `main.py` - Click-based CLI with commands:
+  - `chat` - Interactive chat mode
+  - `list` - List all saved conversations
+  - `export` - Export conversation to markdown/JSON
+
+**Key Concept:** Rich library for beautiful console formatting.
+
+## Critical Implementation Details
+
+### DeepSeek V3.2-Speciale Requirements
+
+**CRITICAL:** Model requires thinking mode enabled:
+```python
+extra_body={"thinking": {"type": "enabled"}}
+```
+
+Without this, API returns 400 error: "This model does not support non-thinking mode"
+
+**Pricing:**
+- Input: $0.55 per 1M tokens
+- Output: $2.19 per 1M tokens
+
+**Endpoint (expires Dec 15, 2025):**
+```
+https://api.deepseek.com/v3.2_speciale_expires_on_20251215
+```
+
+### Configuration System
+
+**models.yaml Structure:**
+```yaml
+models:
+  deepseek-speciale:
+    provider: deepseek_speciale
+    model_name: deepseek-chat
+    max_tokens: 32000
+    temperature: 1.0
+```
+
+**settings.yaml Structure:**
+```yaml
+storage:
+  backend: json
+  path: ./data/conversations
+
+cli:
+  default_model: deepseek-speciale
+  show_token_usage: true
+```
+
+### Environment Variables
+
+**.env file (gitignored):**
+```bash
+DEEPSEEK_API_KEY=sk-your-key-here
+```
+
+## Usage
+
+### Installation
+
+```bash
+cd ~/Claude/projects/Deepseek_special
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python scripts/setup_api_key.py
+```
+
+### Running
+
+```bash
+# Start new conversation
+python -m src.cli.main chat
+
+# Resume existing conversation
+python -m src.cli.main chat --load <conversation-id>
+
+# List all conversations
+python -m src.cli.main list
+
+# Export conversation
+python -m src.cli.main export <conversation-id> --format markdown
+```
+
+### In-Chat Commands
+
+- `/exit` - Save and quit
+- `/stats` - Show conversation statistics
+- `/clear` - Clear conversation history
+- `/help` - Show all commands
+
+## Dependencies
+
+**Core:**
+- `openai>=1.12.0` - DeepSeek API (OpenAI-compatible)
+- `python-dotenv>=1.0.0` - Environment variables
+- `pyyaml>=6.0` - Configuration files
+
+**CLI:**
+- `rich>=13.7.0` - Beautiful terminal output
+- `click>=8.1.0` - CLI framework
+
+**Validation:**
+- `pydantic>=2.5.0` - Data validation (future use)
+
+## Extension Points
+
+### Adding a New Model
+
+1. Create provider in `src/models/your_model.py`
+2. Add config to `config/models.yaml`
+3. Update registry in `src/models/registry.py`
+4. Use: `python -m src.cli.main chat --model your-model`
+
+### Adding a New Storage Backend
+
+1. Create storage class in `src/storage/your_storage.py`
+2. Implement ConversationStorage interface
+3. Update `config/settings.yaml` to use new backend
+4. No other code changes needed
+
+### Adding New CLI Commands
+
+1. Add @cli.command() decorated function in `src/cli/main.py`
+2. Use Click decorators for options
+3. Follow existing patterns for formatting
+
+## Testing
+
+### Manual Test Checklist
+
+- [x] API key setup works
+- [x] New conversation starts correctly
+- [x] Multi-turn context maintained
+- [x] Token tracking accurate
+- [x] Conversation saves/loads
+- [x] CLI commands work (/exit, /stats, /clear)
+- [x] Error handling graceful
+- [x] Rich formatting displays correctly
+
+### Test Conversation
+
+**Simple:** "Say hello!"
+**Expected tokens:** ~60-100
+**Expected cost:** $0.0001-$0.0002
+
+**Complex:** "Prove that the square root of 2 is irrational."
+**Expected tokens:** ~500-2000
+**Expected cost:** $0.001-$0.004
+
+## Important Notes
+
+### For AI Assistants Working on This Project
+
+1. **Never commit .env file** - Contains API keys
+2. **Always enable thinking mode** for DeepSeek Speciale
+3. **Respect plugin architecture** - Use interfaces, not concrete classes
+4. **Update context files** when making significant changes
+5. **Follow existing patterns** for consistency
+
+### Migration After Dec 15, 2025
+
+When V3.2-Speciale expires, update `config/models.yaml`:
+```yaml
+deepseek-standard:
+  base_url: https://api.deepseek.com  # Remove special endpoint
+```
+
+No code changes needed due to plugin architecture.
+
+## Common Operations
+
+### Add System Message
+
+```bash
+python -m src.cli.main chat --system "You are a math tutor"
+```
+
+### Export All Conversations
+
+```bash
+for id in $(python -m src.cli.main list | awk '{print $1}'); do
+  python -m src.cli.main export $id --format markdown > exports/$id.md
+done
+```
+
+### Check Total Usage
+
+```bash
+python -m src.cli.main list
+# Shows total tokens and cost per conversation
+```
+
+## Development Status
+
+**Phase 1 (Complete):**
+- ✅ Interactive chat
+- ✅ Conversation persistence
+- ✅ Token tracking
+- ✅ Cost calculation
+- ✅ CLI commands
+- ✅ Documentation
+
+**Phase 2 (Planned):**
+- ⏳ Model comparison (Speciale vs Standard)
+- ⏳ Batch testing framework
+- ⏳ SQLite storage backend
+- ⏳ Analytics dashboard
+- ⏳ Streaming responses
+
+## Related Documentation
+
+- **Full Implementation Guide:** ~/.claude/docs/deepseek-api-speciale-guide.md
+- **Project README:** ~/Claude/projects/Deepseek_special/README.md
+- **DeepSeek API Docs:** https://api-docs.deepseek.com/
+- **Approved Plan:** ~/.claude/plans/soft-weaving-hanrahan.md
+
+## Questions to Ask
+
+When working on this project, consider:
+
+1. **Does this change maintain the plugin architecture?**
+2. **Will this work when we switch to standard DeepSeek after Dec 15?**
+3. **Is this configuration-driven or hardcoded?**
+4. **Have I updated the context files?**
+5. **Does this follow existing patterns?**
+
+## Git Repository
+
+**Location:** ~/Claude/projects/Deepseek_special/.git
+**Commits:** 2
+- Initial Phase 1 implementation
+- Fix: Enable thinking mode for V3.2-Speciale
+
+## Last Updated
+
+**Date:** 2025-12-01
+**Phase:** Phase 1 Complete
+**Status:** Production-Ready ✅
