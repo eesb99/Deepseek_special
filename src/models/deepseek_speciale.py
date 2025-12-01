@@ -65,6 +65,11 @@ class DeepSeekSpecialeProvider(ModelProvider):
         # Merge default config with call-specific kwargs
         api_kwargs = {**self._config, **kwargs}
 
+        # V3.2-Speciale requires thinking mode to be enabled
+        # Enable it via extra_body if not already specified
+        if 'extra_body' not in api_kwargs:
+            api_kwargs['extra_body'] = {"thinking": {"type": "enabled"}}
+
         # Make API call
         response = self.client.chat.completions.create(
             model=self._model_name,
