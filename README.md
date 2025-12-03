@@ -12,6 +12,9 @@ Production-quality CLI chatbot for DeepSeek API with extensible, modular archite
 - ✅ Configuration-driven design (YAML)
 - ✅ Plugin architecture for models and storage
 - ✅ Clean separation of concerns
+- ✅ Math question generation tools
+- ✅ Mathematical proof verification
+- ✅ Question storage and retrieval
 
 ### Phase 2 (Planned)
 - ⏳ Model comparison (Speciale vs Standard, GPT, Claude)
@@ -91,6 +94,41 @@ python -m src.cli.main export abc123 --format markdown
 
 # Export as JSON
 python -m src.cli.main export abc123 --format json
+```
+
+### Math Question Tools
+
+```bash
+# Generate a math question
+python -m src.cli.main generate-question --difficulty hard --topic logic
+
+# Generate without saving
+python -m src.cli.main generate-question --difficulty medium --no-save
+
+# Generate with all options
+python -m src.cli.main generate-question \
+    --difficulty expert \
+    --topic "number theory" \
+    --age-range "10-12" \
+    --type puzzle \
+    --constraints "use only basic arithmetic"
+
+# Verify a mathematical proof
+python -m src.cli.main verify-proof "What is 2+2?" --answer "4"
+
+# Verify with rigorous proof
+python -m src.cli.main verify-proof \
+    "Prove that the square root of 2 is irrational" \
+    --level rigorous
+
+# List all generated questions
+python -m src.cli.main list-questions
+
+# Filter questions
+python -m src.cli.main list-questions --difficulty hard --topic logic
+
+# View a specific question
+python -m src.cli.main view-question abc12345
 ```
 
 ## Architecture
